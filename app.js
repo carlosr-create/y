@@ -238,10 +238,12 @@ function ensureAudioCtx() {
 function attachVoice(audioEl) {
   const ctx = ensureAudioCtx(); if (!ctx) return;
   try {
+    // A phone suspends or interrupts the context (speech recognition, a call, the screen lock). A clip routed
+    // through a context that is not running plays silent and can stall, so then it plays directly instead.
+    if (ctx.state !== 'running') { ctx.resume().catch(() => {}); voiceAnalyser = null; return; }
     const src = ctx.createMediaElementSource(audioEl);
     voiceAnalyser = ctx.createAnalyser(); voiceAnalyser.fftSize = 64;
     src.connect(voiceAnalyser); voiceAnalyser.connect(ctx.destination);
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   } catch (_) { voiceAnalyser = null; }
 }
 function attachMic(stream) {
@@ -318,13 +320,36 @@ function askQuestion(i) {
 
   setBars('');
   if (session.voice) {
-    currentAudio = new Audio(audioPath(q.voice, q.id));
-    attachVoice(currentAudio);
-    currentAudio.addEventListener('playing', () => setBars('speaking'), { once: true });
-    const start = () => { currentAudio = null; startAnswer(); };
-    currentAudio.addEventListener('ended', start, { once: true });
-    currentAudio.addEventListener('error', () => { currentAudio = null; speakFallback(q.text, start); }, { once: true });
-    currentAudio.play().catch(() => { if (currentAudio) { currentAudio = null; speakFallback(q.text, start); } });
+    const audio = new Audio(audioPath(q.voice, q.id));
+    currentAudio = audio;
+    attachVoice(audio);
+    // Whatever happens to the clip (stalled download, blocked playback, a phone audio interruption),
+    // the answer starts exactly once and the interview goes on.
+    let started = false, fell = false, watchdog = 0;
+    const start = () => {
+      if (started || qIndex !== i) return;
+      started = true; clearTimeout(watchdog);
+      try { audio.pause(); } catch (_) {}
+      if (currentAudio === audio) currentAudio = null;
+      startAnswer();
+    };
+    const fallback = () => {
+      if (started || fell) return;
+      fell = true; clearTimeout(watchdog);
+      try { audio.pause(); } catch (_) {}
+      if (currentAudio === audio) currentAudio = null;
+      speakFallback(q.text, start);
+    };
+    audio.addEventListener('playing', () => {
+      setBars('speaking');
+      clearTimeout(watchdog);
+      const len = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 20;
+      watchdog = setTimeout(start, (len - audio.currentTime + 3) * 1000);   // 'ended' never came
+    }, { once: true });
+    audio.addEventListener('ended', start, { once: true });
+    audio.addEventListener('error', fallback, { once: true });
+    watchdog = setTimeout(fallback, 7000);                                 // never started playing
+    audio.play().catch(fallback);
   } else {
     startAnswer();
   }
@@ -373,31 +398,65 @@ function startRecording() {
     $('#mic-state').textContent = t('rt.recording'); $('#mic-state').className = 'mic-state on';
   } catch (e) { recorder = null; $('#mic-state').textContent = t('rt.recfail'); $('#answer-typed').hidden = false; }
   if (SpeechRecognition) {
-    try {
-      recog = new SpeechRecognition();
-      recog.continuous = true; recog.interimResults = true; recog.lang = LANGS[LANG] || navigator.language || 'en-US';
-      recog.onresult = (e) => {
-        liveInterim = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          const r = e.results[i];
-          if (r.isFinal) liveFinal += r[0].transcript + ' '; else liveInterim += r[0].transcript;
-        }
-        $('#answer-live').innerHTML = `${esc(liveFinal)}<span class="interim">${esc(liveInterim)}</span>`;
-      };
-      recog.onend = () => { if (timer.running && recog) { try { recog.start(); } catch (_) {} } };  // Chrome stops after silence; keep going
-      recog.start();
-    } catch (e) { recog = null; }
+    recogRestarts = 0;
+    startRecog();
   } else {
     $('#answer-live').textContent = t('rt.live.unsupported');
   }
 }
 
+/* Live text. Browsers end recognition on their own (silence, a time limit, the phone taking the microphone
+   back), so it is restarted with a fresh instance while the answer runs. If the browser refuses for good,
+   the text stops but the recording goes on, and the report can still transcribe it on the device. */
+let recogRestarts = 0;
+const RECOG_FATAL = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'];
+function startRecog() {
+  let r;
+  try {
+    r = new SpeechRecognition();
+    r.continuous = true; r.interimResults = true; r.lang = LANGS[LANG] || navigator.language || 'en-US';
+  } catch (_) { recog = null; return; }
+  let fatal = false;
+  r.onresult = (e) => {
+    if (recog !== r) return;
+    liveInterim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      if (res.isFinal) liveFinal += res[0].transcript + ' '; else liveInterim += res[0].transcript;
+    }
+    $('#answer-live').innerHTML = `${esc(liveFinal)}<span class="interim">${esc(liveInterim)}</span>`;
+  };
+  r.onerror = (e) => { if (RECOG_FATAL.includes(e.error)) fatal = true; };
+  r.onend = () => {
+    if (recog !== r) return;                          // stopped on purpose, or already replaced
+    if (liveInterim) { liveFinal += liveInterim + ' '; liveInterim = ''; }   // keep the words it had not confirmed
+    recog = null;
+    if (!timer.running) return;
+    if (fatal || recogRestarts >= 40) {
+      $('#mic-state').textContent = t('rt.recording'); $('#mic-state').className = 'mic-state on';
+      return;                                         // audio is still recorded
+    }
+    recogRestarts++;
+    setTimeout(() => { if (timer.running && !recog) startRecog(); }, 300);   // an instant restart throws on Android
+  };
+  recog = r;
+  try { r.start(); } catch (_) { if (recog === r) recog = null; }
+}
+
 function stopRecording() {
   return new Promise((resolve) => {
     if (recog) { const r = recog; recog = null; r.onend = null; try { r.stop(); } catch (_) {} }
-    if (!recorder || recorder.state === 'inactive') { recorder = null; resolve(null); return; }
-    recorder.onstop = () => { const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }); recorder = null; resolve(blob); };
-    recorder.stop();
+    const rec = recorder;
+    if (!rec || rec.state === 'inactive') { recorder = null; resolve(null); return; }
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      if (recorder === rec) recorder = null;
+      resolve(chunks.length ? new Blob(chunks, { type: rec.mimeType || 'audio/webm' }) : null);
+    };
+    rec.onstop = finish; rec.onerror = finish;
+    try { rec.stop(); } catch (_) { finish(); return; }
+    setTimeout(finish, 2000);                         // a phone that never fires 'stop' must not freeze the interview
   });
 }
 
@@ -407,7 +466,8 @@ async function finishAnswer(cutOff) {
   timer.running = false; cancelAnimationFrame(timer.raf); setBars('');
   if (currentAudio) { currentAudio.pause(); currentAudio = null; }
   const q = session.plan[qIndex];
-  const blob = session.mic ? await stopRecording() : null;
+  let blob = null;
+  try { blob = session.mic ? await stopRecording() : null; } catch (_) { blob = null; }
   const transcript = session.mic ? (liveFinal + liveInterim).trim() : $('#answer-typed').value.trim();
   session.answers.push({
     n: qIndex + 1, id: q.id, question: q.text, type: q.type, voice: q.voice, limit: q.limit,
