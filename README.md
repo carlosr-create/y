@@ -6,7 +6,7 @@
 > team was interviewing you. The timer is random and they cut you off, like
 > in the room. Everything you say gets written down on your device and turned
 > into a tight prompt that scores you. Free, no account, nothing leaves your
-> browser.
+> browser unless you ask for the live grade.
 
 ### 👉 Try it: **[yc-stt.vercel.app](https://yc-stt.vercel.app)**
 
@@ -47,9 +47,19 @@ in that language and the scoring prompt asks the AI to answer in it.
 
 ## 🔒 What leaves your device
 
-Nothing. Static files, no server, no account, no analytics, no AI call at
-runtime. Audio and transcripts live in the tab and disappear when you close
-it, unless you download the JSON.
+Nothing, unless you ask for the live grade. No account, no analytics. Audio and
+transcripts live in the tab and disappear when you close it, unless you
+download the JSON.
+
+The live grade is optional and needs an access code. With the code, the report
+sends your one-liner and transcripts to Claude, which writes the panel's
+feedback on the page, and (if you leave the box ticked) your recordings to
+AssemblyAI for a better transcript, deleted there as soon as the text is read.
+Both go through two small functions on this site (`api/`) that store nothing.
+Without a code the app gives you the prompt to copy, as before.
+
+To run your own copy with the live grade, set `ANTHROPIC_API_KEY`,
+`ASSEMBLYAI_API_KEY` and `GRADE_PASSWORD` (the access code) in Vercel.
 
 ## Credits
 

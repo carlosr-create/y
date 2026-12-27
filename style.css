@@ -244,6 +244,30 @@ details summary { cursor: pointer; font-weight: 600; }
 }
 progress { width: 100%; accent-color: var(--accent); }
 
+/* Live grade */
+.grade-block { margin-top: 16px; }
+.grade-block h2 { margin-top: 0; }
+.grade-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.grade-row input {
+  flex: 1 1 200px; min-width: 0; padding: 10px 12px; border-radius: 8px; font: inherit;
+  background: var(--panel); border: 1px solid var(--line-2); color: var(--text);
+}
+.grade-row input:focus { outline: none; box-shadow: var(--ring); border-color: var(--accent); }
+.grade-audio { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; cursor: pointer; }
+.grade-audio[hidden] { display: none; }
+.grade-audio input { margin-top: 3px; accent-color: var(--accent); flex: none; }
+.grade-out {
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 15px/1.6 var(--sans); color: var(--text);
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+  margin-top: 12px;
+}
+.grade-out h3 { font-size: 16px; margin: 14px 0 4px; }
+.grade-out h3:first-child { margin-top: 0; }
+.grade-out.writing::after { content: "\258D"; color: var(--accent); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .grade-out.writing::after { animation: none; } }
+@media print { .grade-row, #grade-status { display: none; } .grade-out { border: 0; padding: 0; background: none; } }
+
 @media (max-width: 520px) {
   .choices { grid-template-columns: 1fr; }
   .steps { display: none; }

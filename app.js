@@ -63,6 +63,12 @@ const RT = {   // runtime strings, English; translations in i18n/<lang>.json "rt
   'rt.mic.nolive': 'Live transcription needs Chrome, Edge or Safari. Here, audio is recorded and you can run Whisper afterwards.',
   'rt.live.unsupported': 'Live transcript is not supported in this browser. Audio is still recorded; run Whisper in the report.',
   'rt.noquestions': 'Could not load questions.json.',
+  'rt.gr.need': 'Type the access code first.', 'rt.gr.empty': 'There is nothing to grade yet: no answer has text.',
+  'rt.gr.wait': 'The panel is reading your answers…', 'rt.gr.writing': 'The panel is writing…',
+  'rt.gr.done': 'Graded. It stays on this page until you close it. Print or Download JSON keeps a copy.',
+  'rt.gr.code': 'That access code is not right.', 'rt.gr.limit': 'Too many tries from here. Wait an hour, or copy the prompt below.',
+  'rt.gr.unavailable': 'The grade is not available right now. Copy the prompt below into any chat model.',
+  'rt.gr.cut': 'The grade stopped before the end. Try again.', 'rt.gr.listen': 'Listening to your answers again: {k} of {total}…',
 };
 function t(key, vars) {
   let str = (I18N && ((I18N.rt && I18N.rt[key]) || (I18N.ui && I18N.ui[key]))) || RT[key] || key;
@@ -527,6 +533,7 @@ function endInterview() {
   stopRecording();
   closeMic();
   session.endedAt = new Date();
+  resetGrade();
   renderReport();
   showScreen('report');
 }
@@ -585,6 +592,7 @@ function renderReport() {
     </li>`).join('');
 
   $('#whisper-block').hidden = !a.some((x) => x.blob);
+  $('#grade-audio-row').hidden = !a.some((x) => x.blob);
   const panel = panelFor(session.industry);
   $('#panel').innerHTML = panel.length ? panel.map((p) => `<div class="pcard"><div class="pt">On your panel</div><b>${esc(p.name)}</b>${esc(p.title)}<p>${esc(p.lens[0])}</p></div>`).join('') : '';
   refreshPromptPreview();
@@ -600,7 +608,7 @@ function metaLine(x) {
 $('#answers').addEventListener('input', (e) => {
   if (e.target.tagName !== 'TEXTAREA') return;
   const i = Number(e.target.dataset.i);
-  session.answers[i].transcript = e.target.value;
+  session.answers[i].transcript = e.target.value; session.answers[i].edited = true;
   $(`[data-meta="${i}"]`).textContent = metaLine(session.answers[i]);
   clearTimeout(refreshPromptPreview.t); refreshPromptPreview.t = setTimeout(refreshPromptPreview, 300);
 });
@@ -780,6 +788,7 @@ function exportJson() {
     answers: session.answers.map(({ blob, blobUrl, ...rest }) => rest),
     partner_prompt: partnerPrompt(),
     jev_payload: jevPayload(),
+    ai_grade: session.grade || undefined,
   };
 }
 
@@ -801,9 +810,99 @@ $('#download-json').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 $('#print').addEventListener('click', () => window.print());
+
+/* Live grade. With the access code, AssemblyAI listens to the recordings again (if the box is
+   ticked), then the partner-panel prompt goes to /api/grade and the feedback is written here as
+   it arrives. Without a code nothing is sent anywhere. */
+let grading = null;   // the grade in course, so a new one or a new interview can stop it
+const GRADE_END = /\n\[\[done\]\]$/;   // last line of a grade that reached its end
+function gradeHtml(text) {
+  return esc(text).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^#{1,4} +(.+)\n?/gm, '<h3>$1</h3>');
+}
+function resetGrade() {
+  if (grading) grading.abort();
+  grading = null; session.grade = '';
+  const out = $('#grade-out'); out.hidden = true; out.textContent = ''; out.classList.remove('writing');
+  $('#grade-status').textContent = ''; $('#grade-run').disabled = false;
+}
+/* One recording goes up, then the page asks every 1.5 s whether its text is ready. A wrong code
+   or too many tries stop everything; any other failure keeps the transcript the answer had. */
+async function hearOne(x, code, signal) {
+  const headers = { 'X-Access-Code': code };
+  const stop = (res) => { if (res.status === 401 || res.status === 429) throw new Error(res.status === 401 ? 'code' : 'limit'); return !res.ok; };
+  try {
+    const res = await fetch('/api/transcribe?lang=' + LANG, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/octet-stream' }, body: x.blob, signal });
+    if (stop(res)) return;
+    const { id } = await res.json();
+    for (let tries = 0; tries < 40; tries++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      if (signal.aborted) return;
+      const poll = await fetch('/api/transcribe?id=' + encodeURIComponent(id), { method: 'POST', headers, signal });
+      if (stop(poll)) return;
+      const got = await poll.json();
+      if (got.status === 'working') continue;
+      if (got.status === 'done' && got.text && !x.edited) { x.transcript = got.text; x.source = 'assembly'; }
+      return;
+    }
+  } catch (e) {
+    if (['code', 'limit'].includes(e.message) || signal.aborted) throw e;
+  }
+}
+/* Three recordings at a time. An answer edited by hand, or already heard, is left as it is. */
+async function hearAgain(code, signal, status) {
+  const todo = session.answers.filter((x) => x.blob && !x.edited && x.source !== 'assembly');
+  if (!todo.length) return;
+  let k = 0;
+  const say = () => { status.textContent = t('rt.gr.listen', { k, total: todo.length }); };
+  const queue = todo.slice();
+  say();
+  await Promise.all([0, 1, 2].map(async () => { while (queue.length) { await hearOne(queue.shift(), code, signal); k++; say(); } }));
+  renderReport();
+}
+async function runGrade() {
+  const code = $('#grade-code').value.trim();
+  const status = $('#grade-status'), out = $('#grade-out'), btn = $('#grade-run');
+  if (!code) { status.textContent = t('rt.gr.need'); $('#grade-code').focus(); return; }
+  const hasText = () => session.answers.some((x) => words(x.transcript) > 0);
+  const listen = $('#grade-audio').checked && session.answers.some((x) => x.blob);
+  if (!hasText() && !listen) { status.textContent = t('rt.gr.empty'); return; }
+  if (grading) grading.abort();
+  const mine = grading = new AbortController();
+  btn.disabled = true; out.hidden = true; out.textContent = ''; session.grade = ''; status.textContent = t('rt.gr.wait');
+  let text = '';
+  try {
+    if (listen) { await hearAgain(code, mine.signal, status); status.textContent = t('rt.gr.wait'); }
+    if (!hasText()) throw new Error('empty');
+    const res = await fetch('/api/grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, prompt: partnerPrompt() }), signal: mine.signal });
+    if (!res.ok || !res.body) throw new Error(res.status === 401 ? 'code' : res.status === 429 ? 'limit' : 'unavailable');
+    out.hidden = false; out.classList.add('writing'); status.textContent = t('rt.gr.writing');
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+      out.innerHTML = gradeHtml(text.replace(/\n\[\[[a-z\]]*$/, ''));   // the end line never shows, even half arrived
+    }
+    const whole = GRADE_END.test(text);
+    text = text.replace(GRADE_END, '').trim();
+    out.innerHTML = gradeHtml(text);
+    if (!text) throw new Error('unavailable');
+    session.grade = whole ? text : '';
+    status.textContent = t(whole ? 'rt.gr.done' : 'rt.gr.cut');
+  } catch (e) {
+    if (mine.signal.aborted) return;
+    if (!text) out.hidden = true;
+    status.textContent = t(['code', 'limit', 'empty'].includes(e.message) ? 'rt.gr.' + e.message : text ? 'rt.gr.cut' : 'rt.gr.unavailable');
+  } finally {
+    if (grading === mine) { grading = null; btn.disabled = false; out.classList.remove('writing'); }
+  }
+}
+$('#grade-run').addEventListener('click', runGrade);
+$('#grade-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runGrade(); } });
 $('#again').addEventListener('click', () => {
   session.answers.forEach((x) => x.blobUrl && URL.revokeObjectURL(x.blobUrl));
   session.answers = []; $('#copy-status').textContent = '';
+  resetGrade();
   showScreen('setup');
 });
 

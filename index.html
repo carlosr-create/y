@@ -33,7 +33,7 @@
   <section id="screen-setup" class="screen" data-screen="setup">
     <h1 data-i18n="setup.h1">Practice the 10-minute YC interview.</h1>
     <p data-i18n="setup.lead" class="lead">Partners ask fast, out loud, and cut you off. So does this.
-      Four voices, a timer, a written record of every answer. Free. Nothing leaves your device.</p>
+      Four voices, a timer, a written record of every answer. Free. Nothing leaves your device unless you ask for the AI grade.</p>
 
     <form id="setup-form" autocomplete="off">
 
@@ -158,6 +158,18 @@
     <p class="hint mono" id="copy-status" aria-live="polite"></p>
     <div class="panel" id="panel"></div>
 
+    <div class="block grade-block" id="grade-block">
+      <h2 data-i18n="gr.h">Get graded here</h2>
+      <p data-i18n="gr.hint" class="hint">With an access code, the partner panel grades this interview right here. Only then, your one-liner and transcripts go to Claude through this site, and your recordings go to AssemblyAI for a better transcript if the box below is ticked. Nothing is stored. No code? Copy the prompt below into any chat model.</p>
+      <div class="grade-row">
+        <input id="grade-code" type="password" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Access code" aria-label="Access code" data-i18n-ph="gr.code">
+        <button data-i18n="gr.run" type="button" class="btn primary" id="grade-run">Grade my interview</button>
+      </div>
+      <label class="hint grade-audio" id="grade-audio-row" hidden><input type="checkbox" id="grade-audio" checked> <span data-i18n="gr.audio">Listen to my recordings again first, for a better transcript. The audio goes to AssemblyAI and is deleted there once it is read.</span></label>
+      <p class="hint mono" id="grade-status" aria-live="polite"></p>
+      <div class="grade-out" id="grade-out" tabindex="0" hidden></div>
+    </div>
+
     <details class="block prompt-block" id="prompt-block" open>
       <summary data-i18n="rep.readprompt">Read the prompt before pasting</summary>
       <p data-i18n="rep.readhint" class="hint">This is exactly what "Copy partner-panel prompt" puts on your clipboard. Edit a transcript above and it updates.</p>
@@ -178,7 +190,7 @@
 
     <h2 data-i18n="rep.now">What to do now</h2>
     <ol class="tips">
-      <li data-i18n="tip.1"><strong>Paste the prompt</strong> into Claude, ChatGPT or any model you trust. Three simulated YC partners, matched to your industry, score every answer and say what they would push on.</li>
+      <li data-i18n="tip.1"><strong>Get the grade here</strong> with an access code, or <strong>paste the prompt</strong> into Claude, ChatGPT or any model you trust. Three simulated YC partners, matched to your industry, score every answer and say what they would push on.</li>
       <li data-i18n="tip.2"><strong>Cut every answer in half.</strong> Partners want the number, the name, the date. Not the story.</li>
       <li data-i18n="tip.3"><strong>Fix the cut-offs first.</strong> An interrupted answer is one that started with context instead of the point.</li>
       <li data-i18n="tip.4"><strong>Go again.</strong> The cut comes at a different moment every run. If the point is out in the first 8 seconds, it survives the real room.</li>
@@ -188,7 +200,7 @@
 </main>
 
 <footer class="foot">
-  <span data-i18n="foot.1">Free forever. No AI, no server, no tracking: everything runs in your browser.</span>
+  <span data-i18n="foot.1">Free forever. No account, no tracking. Everything runs in your browser; only the optional AI grade, with an access code, sends your answers to Claude and AssemblyAI.</span>
   <span data-i18n="foot.2">Questions from <a href="https://yci.vercel.app/" rel="noopener">yci.vercel.app</a>. Not affiliated with Y Combinator.</span>
   <span data-i18n="foot.3"><a href="https://github.com/carlosr-create/y" rel="noopener">Source on GitHub</a></span>
 </footer>
