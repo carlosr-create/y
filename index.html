@@ -92,7 +92,16 @@
           <label class="switch"><input type="checkbox" name="voice" checked><span data-i18n="setup.voice" class="switch-title">Questions read out loud</span></label>
           <label class="switch"><input type="checkbox" name="mic" checked><span data-i18n="setup.mic" class="switch-title">Record and transcribe my answers</span></label>
         </div>
-        <div data-i18n="setup.michint" class="hint" id="mic-support">Audio and text stay in this tab. Turn the mic off to type instead.</div>
+        <div data-i18n="setup.michint" class="hint" id="mic-support">Without an access code, audio and text stay in this tab. Turn the mic off to type instead.</div>
+      </div>
+
+      <div class="block">
+        <div data-i18n="setup.b4" class="block-label">04 · Live grade, answer by answer (optional)</div>
+        <div class="grade-row">
+          <input id="live-code" type="password" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Access code" aria-label="Access code" data-i18n-ph="gr.code">
+        </div>
+        <div data-i18n="setup.livehint" class="hint">With an access code, each answer gets a score from 1 to 10 a few seconds after you finish it, on screen, while the interview goes on. Each answer then goes to Claude through this site, and its recording to AssemblyAI for a better transcript. Nothing is stored. No code? Leave this empty and nothing leaves your device.</div>
+        <p class="hint mono" id="live-status" aria-live="polite"></p>
       </div>
 
       <button data-i18n="setup.start" type="submit" class="btn primary big" id="start">Start mock interview</button>
@@ -105,6 +114,7 @@
     <div class="interview-head">
       <span id="q-counter" class="counter mono">Q 01 / 10</span>
       <span id="q-kind" class="kind mono"></span>
+      <span id="live-chip" class="live-chip mono" hidden></span>
       <button data-i18n="int.end" type="button" class="btn ghost small" id="end-early">End interview</button>
     </div>
 
@@ -139,6 +149,12 @@
       <button data-i18n="int.next" type="button" class="btn primary" id="next">Done, next <kbd>Space</kbd></button>
       <span id="mic-state" class="mic-state mono"></span>
     </div>
+
+    <aside class="live" id="live" hidden>
+      <div class="live-head"><span data-i18n="live.h" class="block-label">Live grade</span><span class="mono" id="live-avg"></span></div>
+      <p data-i18n="live.empty" class="hint" id="live-empty">Your first score shows up here a few seconds after you finish an answer.</p>
+      <ol class="live-list" id="live-list" aria-live="polite"></ol>
+    </aside>
   </section>
 
   <!-- ============ 3. REPORT ============ -->

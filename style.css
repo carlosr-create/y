@@ -282,3 +282,31 @@ progress { width: 100%; accent-color: var(--accent); }
   .top, .foot, .actions, #whisper-block, #prompt-block, .tips, .hint { display: none !important; }
   .answer textarea { border: none; }
 }
+
+/* Live grade, answer by answer (only with an access code) */
+.live { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
+.live[hidden], .live-chip[hidden] { display: none; }
+.live-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.live-head .mono, .live-chip { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.live-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.live-list li, .live-row { display: flex; gap: 12px; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.live-list li:first-child { animation: fade .25s ease; }
+.live-row { margin: 8px 0; }
+.live-row:empty { display: none; }
+.live-list .n { font-size: 12px; color: var(--muted); padding-top: 7px; flex: none; }
+.score { flex: none; min-width: 52px; text-align: center; font: 600 22px/1.3 var(--mono); border-radius: 8px; padding: 2px 6px; background: var(--panel-2); color: var(--muted); }
+.score small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.score.shi { color: var(--ok); }
+.score.smid { color: var(--warn); }
+.score.slo { color: var(--bad); }
+.live-text { min-width: 0; font-size: 14px; line-height: 1.45; }
+.live-text p { margin: 0 0 2px; overflow-wrap: anywhere; }
+/* Wide screens: the scores sit beside the question, not under it */
+@media (min-width: 1160px) {
+  #app:has(.with-live:not([hidden])) { max-width: 1112px; }
+  .with-live:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 328px; column-gap: 24px; align-items: start; }
+  .with-live > * { grid-column: 1; }
+  .with-live > .live { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; border-top: 0; padding-top: 0; max-height: calc(100vh - 140px); overflow: auto; }
+  .with-live .live-chip { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .live-list li:first-child { animation: none; } }

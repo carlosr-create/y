@@ -68,6 +68,14 @@ const RT = {   // runtime strings, English; translations in i18n/<lang>.json "rt
   'rt.gr.done': 'Graded. It stays on this page until you close it. Print or Download JSON keeps a copy.',
   'rt.gr.code': 'That access code is not right.', 'rt.gr.limit': 'Too many tries from here. Wait an hour, or copy the prompt below.',
   'rt.gr.unavailable': 'The grade is not available right now. Copy the prompt below into any chat model.',
+  'rt.lc.check': 'Checking the access code…',
+  'rt.lc.code': 'That access code is not right. Fix it, or clear it to practice without the live grade.',
+  'rt.lc.limit': 'Too many tries from here. Clear the code to practice without the live grade, or wait an hour.',
+  'rt.lc.unavailable': 'The live grade is not available right now. Clear the code to practice without it.',
+  'rt.lv.hear': 'Listening to your answer…', 'rt.lv.grade': 'The partner is scoring…',
+  'rt.lv.none': 'No words captured, nothing to score.', 'rt.lv.fail': 'This answer could not be scored.',
+  'rt.lv.stop': 'Hourly limit reached. No more scores for now.',
+  'rt.lv.avg': 'Average {avg} / 10', 'rt.lv.good': 'Worked', 'rt.lv.fix': 'Fix', 'rt.lv.finish': 'Finishing the last scores…',
   'rt.gr.cut': 'The grade stopped before the end. Try again.', 'rt.gr.listen': 'Listening to your answers again: {k} of {total}…',
 };
 function t(key, vars) {
@@ -128,7 +136,8 @@ let QUESTIONS = [];                        // loaded from questions.json
 const session = {
   summary: '', stage: 'pre', industry: 'other', mode: 'interrupt', seconds: 30, count: 10, voice: true, mic: true,
   plan: [],            // [{id, text, type, voice, limit, kind}]
-  answers: [],         // [{id, question, type, voice, limit, seconds, cutOff, transcript, blob, blobUrl, source}]
+  answers: [],         // [{id, question, type, voice, limit, seconds, cutOff, transcript, blob, blobUrl, source, live, scoring}]
+  code: '',            // access code, checked before the interview: answers are scored one by one
   startedAt: null, endedAt: null,
 };
 
@@ -212,12 +221,14 @@ form.addEventListener('submit', async (e) => {
   ensureAudioCtx();                                           // created on a user gesture: iOS needs that
   updateEstimate();
   if (!session.summary) { summaryEl.focus(); return; }
+  if (!(await checkCode())) return;
   if (session.mic) {
     try { await openMic(); }
     catch (err) { session.mic = false; $('#mic-support').textContent = t('rt.mic.unavail', { err: err.name || err }); }
   }
   buildPlan();
   session.answers = [];
+  startLive();
   session.startedAt = new Date();
   showScreen('interview');
   askQuestion(0);
@@ -481,6 +492,7 @@ async function finishAnswer(cutOff) {
     transcript, blob, blobUrl: blob ? URL.createObjectURL(blob) : null,
     source: session.mic ? (SpeechRecognition ? 'live' : 'none') : 'typed',
   });
+  scoreLive(session.answers[session.answers.length - 1]);
   const goOn = () => { if (qIndex + 1 < session.plan.length) askQuestion(qIndex + 1); else endInterview(); };
   if (cutOff) playCutIn(q, goOn); else setTimeout(goOn, session.mode === 'interrupt' ? randInt(GAP_MIN, GAP_MAX) : 250);
 }
@@ -536,6 +548,7 @@ function endInterview() {
   resetGrade();
   renderReport();
   showScreen('report');
+  if (session.code) finishLive();
 }
 
 $('#next').addEventListener('click', () => finishAnswer(false));
@@ -586,6 +599,7 @@ function renderReport() {
         <span class="badge ${x.cutOff ? 'cut' : 'ok'}">${x.cutOff ? t('rt.cutoff') : t('rt.finished')}</span>
       </div>
       <p class="answer-q">${esc(x.question)}</p>
+      <div class="live-row" data-live="${i}">${liveHtml(x)}</div>
       <textarea data-i="${i}" placeholder="${x.source === 'none' ? t('rt.ph.none') : t('rt.ph.empty')}">${esc(x.transcript)}</textarea>
       ${x.blobUrl ? `<audio controls preload="none" src="${x.blobUrl}"></audio>` : ''}
       <div class="answer-meta" data-meta="${i}">${metaLine(x)}</div>
@@ -785,7 +799,7 @@ function exportJson() {
     tool: 'Y mock interview', version: 1, started_at: session.startedAt, ended_at: session.endedAt,
     settings: { stage: session.stage, industry: session.industry, panel: panelFor(session.industry).map((p) => p.name), mode: session.mode, seconds: session.seconds, count: session.plan.length, voice: session.voice, mic: session.mic },
     summary: session.summary,
-    answers: session.answers.map(({ blob, blobUrl, ...rest }) => rest),
+    answers: session.answers.map(({ blob, blobUrl, scoring, ...rest }) => rest),
     partner_prompt: partnerPrompt(),
     jev_payload: jevPayload(),
     ai_grade: session.grade || undefined,
@@ -859,6 +873,92 @@ async function hearAgain(code, signal, status) {
   await Promise.all([0, 1, 2].map(async () => { while (queue.length) { await hearOne(queue.shift(), code, signal); k++; say(); } }));
   renderReport();
 }
+/* ───────── Live grade, one answer at a time (only with an access code) ─────────
+   The code is checked once on the setup screen. From then on every finished answer is sent
+   on its own: the recording to AssemblyAI for a better transcript, then the text to Claude
+   for a score. The interview never waits for it; the score shows up when it is ready. */
+let liveStop = null;
+async function checkCode() {
+  const typed = $('#live-code').value.trim(), status = $('#live-status'), start = $('#start');
+  session.code = ''; status.textContent = '';
+  if (!typed) return true;
+  status.textContent = t('rt.lc.check'); start.disabled = true;
+  let state = 'unavailable';
+  try {
+    const res = await fetch('/api/grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: typed, check: true }) });
+    state = res.status === 204 ? 'ok' : res.status === 401 ? 'code' : res.status === 429 ? 'limit' : 'unavailable';
+  } catch (_) {}
+  start.disabled = false;
+  if (state !== 'ok') { status.textContent = t('rt.lc.' + state); $('#live-code').focus(); return false; }
+  status.textContent = ''; session.code = typed;
+  return true;
+}
+function startLive() {
+  if (liveStop) liveStop.abort();
+  liveStop = new AbortController();
+  $('#live').hidden = !session.code;
+  $('#screen-interview').classList.toggle('with-live', !!session.code);
+  drawLive();
+}
+function liveHtml(x) {
+  const v = x.live;
+  if (!v) return '';
+  if (v.state !== 'done') return `<span class="score">${v.state === 'hear' || v.state === 'grade' ? '…' : '–'}</span><div class="live-text"><p class="hint">${t('rt.lv.' + v.state)}</p></div>`;
+  const tone = v.score >= 7 ? 'shi' : v.score >= 5 ? 'smid' : 'slo';
+  return `<span class="score ${tone}">${v.score}<small>/10</small></span><div class="live-text">${v.good ? `<p><b>${t('rt.lv.good')}:</b> ${esc(v.good)}</p>` : ''}<p><b>${t('rt.lv.fix')}:</b> ${esc(v.fix)}</p></div>`;
+}
+function drawLive() {
+  const scored = session.answers.filter((x) => x.live);
+  const done = scored.filter((x) => x.live.state === 'done');
+  const avg = done.length ? t('rt.lv.avg', { avg: (done.reduce((s, x) => s + x.live.score, 0) / done.length).toFixed(1) }) : '';
+  $('#live-empty').hidden = scored.length > 0;
+  $('#live-list').innerHTML = scored.slice().reverse().map((x) => `<li><span class="n mono">Q${x.n}</span>${liveHtml(x)}</li>`).join('');
+  $('#live-avg').textContent = avg;
+  const last = done[done.length - 1], chip = $('#live-chip');
+  chip.hidden = !last; chip.textContent = last ? `Q${last.n}: ${last.live.score}/10 · ${avg}` : '';
+  // when the report is already on screen, each answer's own row follows
+  scored.forEach((x) => { const cell = $(`[data-live="${session.answers.indexOf(x)}"]`); if (cell) cell.innerHTML = liveHtml(x); });
+}
+/* A better transcript arrived after the report opened: show it, unless the answer was edited. */
+function showHeard(x) {
+  const i = session.answers.indexOf(x), box = $(`#answers textarea[data-i="${i}"]`);
+  if (!box || x.edited) return;
+  box.value = x.transcript; $(`[data-meta="${i}"]`).textContent = metaLine(x);
+}
+function scoreLive(x) {
+  if (!session.code) return;
+  const signal = liveStop.signal, code = session.code;
+  const set = (state, more) => { if (signal.aborted) return; x.live = { state, ...more }; drawLive(); };
+  x.scoring = (async () => {
+    try {
+      if (x.blob) { set('hear'); await hearOne(x, code, signal); showHeard(x); }
+      if (!words(x.transcript)) return set('none');
+      set('grade');
+      const answer = { question: x.question, answer: x.transcript, summary: session.summary, stage: session.stage, lang: LANG, cutOff: x.cutOff, seconds: x.seconds };
+      const res = await fetch('/api/grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, answer }), signal });
+      if (!res.ok) return set(res.status === 429 ? 'stop' : 'fail');
+      const v = await res.json();
+      const score = Math.round(Number(v.score));
+      if (!(score >= 1 && score <= 10)) return set('fail');
+      set('done', { score, good: String(v.good || ''), fix: String(v.fix || '') });
+    } catch (e) {
+      set(e.message === 'limit' ? 'stop' : 'fail');
+    }
+  })();
+}
+/* The interview is over: wait for the scores still on their way, then the panel grades the
+   whole interview without asking for the code again. */
+async function finishLive() {
+  const mine = liveStop, status = $('#grade-status'), btn = $('#grade-run');
+  $('#grade-code').value = session.code;
+  status.textContent = t('rt.lv.finish'); btn.disabled = true;
+  await Promise.all(session.answers.map((x) => x.scoring));
+  if (mine !== liveStop || mine.signal.aborted || $('#screen-report').hidden) return;
+  renderReport();                              // the transcripts heard after the report opened
+  btn.disabled = false;
+  runGrade();
+}
+
 async function runGrade() {
   const code = $('#grade-code').value.trim();
   const status = $('#grade-status'), out = $('#grade-out'), btn = $('#grade-run');
@@ -902,6 +1002,7 @@ $('#grade-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e
 $('#again').addEventListener('click', () => {
   session.answers.forEach((x) => x.blobUrl && URL.revokeObjectURL(x.blobUrl));
   session.answers = []; $('#copy-status').textContent = '';
+  if (liveStop) liveStop.abort();
   resetGrade();
   showScreen('setup');
 });
