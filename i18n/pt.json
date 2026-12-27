@@ -37,7 +37,7 @@
   "setup.b3": "03 · Som",
   "setup.voice": "Perguntas lidas em voz alta",
   "setup.mic": "Gravar e transcrever minhas respostas",
-  "setup.michint": "Áudio e texto ficam nesta aba. Desligue o microfone para digitar.",
+  "setup.michint": "Sem código de acesso, áudio e texto ficam nesta aba. Desligue o microfone para digitar.",
   "setup.start": "Começar entrevista simulada",
   "setup.keys": "<kbd>Space</kbd> ou <kbd>Enter</kbd> encerra uma resposta antes · <kbd>Esc</kbd> encerra a entrevista",
   "int.end": "Encerrar entrevista",
@@ -74,7 +74,11 @@
   "gr.hint": "Com um código de acesso, o painel de partners avalia esta entrevista aqui mesmo. Só então a frase da sua empresa e as suas transcrições vão para o Claude através deste site, e as suas gravações vão para a AssemblyAI para uma transcrição melhor se a caixa abaixo ficar marcada. Nada é guardado. Sem código? Copie o prompt abaixo em qualquer modelo de chat.",
   "gr.code": "Código de acesso",
   "gr.run": "Avaliar minha entrevista",
-  "gr.audio": "Ouvir de novo as minhas gravações antes, para uma transcrição melhor. O áudio vai para a AssemblyAI e é apagado lá assim que é lido."
+  "gr.audio": "Ouvir de novo as minhas gravações antes, para uma transcrição melhor. O áudio vai para a AssemblyAI e é apagado lá assim que é lido.",
+  "setup.b4": "04 · Nota ao vivo, resposta por resposta (opcional)",
+  "setup.livehint": "Com um código de acesso, cada resposta recebe uma nota de 1 a 10 alguns segundos depois de você terminar, na tela, enquanto a entrevista continua. Nesse caso cada resposta vai para o Claude por este site, e a gravação para a AssemblyAI para uma transcrição melhor. Nada é guardado. Sem código? Deixe vazio e nada sai do seu dispositivo.",
+  "live.h": "Nota ao vivo",
+  "live.empty": "Sua primeira nota aparece aqui alguns segundos depois de terminar uma resposta."
  },
  "rt": {
   "rt.listen": "Ouça",
@@ -135,7 +139,20 @@
   "rt.gr.limit": "Tentativas demais a partir daqui. Espere uma hora ou copie o prompt abaixo.",
   "rt.gr.unavailable": "A avaliação não está disponível agora. Copie o prompt abaixo em qualquer modelo de chat.",
   "rt.gr.cut": "A avaliação parou antes do fim. Tente de novo.",
-  "rt.gr.listen": "Ouvindo de novo as suas respostas: {k} de {total}…"
+  "rt.gr.listen": "Ouvindo de novo as suas respostas: {k} de {total}…",
+  "rt.lc.check": "Verificando o código de acesso…",
+  "rt.lc.code": "Esse código de acesso não está certo. Corrija, ou apague para praticar sem a nota ao vivo.",
+  "rt.lc.limit": "Tentativas demais a partir daqui. Apague o código para praticar sem a nota ao vivo, ou espere uma hora.",
+  "rt.lc.unavailable": "A nota ao vivo não está disponível agora. Apague o código para praticar sem ela.",
+  "rt.lv.hear": "Ouvindo sua resposta…",
+  "rt.lv.grade": "O partner está avaliando…",
+  "rt.lv.none": "Nenhuma palavra captada, nada para avaliar.",
+  "rt.lv.fail": "Não foi possível avaliar esta resposta.",
+  "rt.lv.stop": "Limite por hora atingido. Sem mais notas por enquanto.",
+  "rt.lv.avg": "Média {avg} / 10",
+  "rt.lv.good": "Funcionou",
+  "rt.lv.fix": "Corrija",
+  "rt.lv.finish": "Terminando as últimas notas…"
  },
  "questions": {
   "g1": "Como você vai ganhar dinheiro?",

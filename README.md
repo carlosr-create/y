@@ -51,11 +51,14 @@ Nothing, unless you ask for the live grade. No account, no analytics. Audio and
 transcripts live in the tab and disappear when you close it, unless you
 download the JSON.
 
-The live grade is optional and needs an access code. With the code, the report
-sends your one-liner and transcripts to Claude, which writes the panel's
-feedback on the page, and (if you leave the box ticked) your recordings to
-AssemblyAI for a better transcript, deleted there as soon as the text is read.
-Both go through two small functions on this site (`api/`) that store nothing.
+The live grade is optional and needs an access code. Type the code on the setup
+screen and each answer is sent as soon as you finish it: the recording to
+AssemblyAI for a better transcript (deleted there as soon as the text is read),
+then the text and your one-liner to Claude, which scores it from 1 to 10 on
+screen while the interview goes on. At the end the report sends the whole
+interview to Claude, which writes the panel's feedback on the page. Type the
+code only on the report and nothing is sent until you press Grade there. Both
+go through two small functions on this site (`api/`) that store nothing.
 Without a code the app gives you the prompt to copy, as before.
 
 To run your own copy with the live grade, set `ANTHROPIC_API_KEY`,

@@ -56,13 +56,16 @@ Nada, a menos que você peça a avaliação ao vivo. Sem conta, sem analytics.
 Áudio e transcrições vivem na aba e somem quando você fecha, a menos que baixe
 o JSON.
 
-A avaliação ao vivo é opcional e pede um código de acesso. Com o código, o
-relatório envia a frase da sua empresa e as suas transcrições ao Claude, que
-escreve a opinião do painel na página, e (se a caixa ficar marcada) as suas
-gravações à AssemblyAI para uma transcrição melhor, onde são apagadas assim
-que o texto é lido. As duas coisas passam por duas funções pequenas deste site
-(`api/`) que não guardam nada. Sem código, o app dá o prompt para copiar, como
-antes.
+A avaliação ao vivo é opcional e pede um código de acesso. Se você digita o
+código na tela de preparação, cada resposta é enviada assim que você termina:
+a gravação à AssemblyAI para uma transcrição melhor (apagada lá assim que o
+texto é lido), e depois o texto e a frase da sua empresa ao Claude, que dá uma
+nota de 1 a 10 na tela enquanto a entrevista continua. No fim, o relatório
+envia a entrevista inteira ao Claude, que escreve a opinião do painel na
+página. Se você digita o código só no relatório, nada é enviado até você
+apertar Avaliar ali. As duas coisas passam por duas funções pequenas deste
+site (`api/`) que não guardam nada. Sem código, o app dá o prompt para copiar,
+como antes.
 
 Para rodar a sua cópia com avaliação ao vivo, defina `ANTHROPIC_API_KEY`,
 `ASSEMBLYAI_API_KEY` e `GRADE_PASSWORD` (o código de acesso) na Vercel.

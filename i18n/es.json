@@ -41,7 +41,7 @@
   "setup.b3": "03 · Sonido",
   "setup.voice": "Preguntas leídas en voz alta",
   "setup.mic": "Grabar y transcribir mis respuestas",
-  "setup.michint": "El audio y el texto se quedan en esta pestaña. Apaga el micrófono para escribir.",
+  "setup.michint": "Sin código de acceso, el audio y el texto se quedan en esta pestaña. Apaga el micrófono para escribir.",
   "setup.start": "Empezar entrevista simulada",
   "setup.keys": "<kbd>Space</kbd> o <kbd>Enter</kbd> termina una respuesta antes · <kbd>Esc</kbd> termina la entrevista",
   "int.end": "Terminar entrevista",
@@ -78,7 +78,11 @@
   "gr.hint": "Con un código de acceso, el panel de partners califica esta entrevista aquí mismo. Solo entonces tu frase de la empresa y tus transcripciones van a Claude a través de este sitio, y tus grabaciones van a AssemblyAI para transcribirlas mejor si dejas marcada la casilla de abajo. No se guarda nada. ¿Sin código? Copia el prompt de abajo en cualquier modelo de chat.",
   "gr.code": "Código de acceso",
   "gr.run": "Calificar mi entrevista",
-  "gr.audio": "Volver a escuchar mis grabaciones antes, para una mejor transcripción. El audio va a AssemblyAI y se borra ahí en cuanto se lee."
+  "gr.audio": "Volver a escuchar mis grabaciones antes, para una mejor transcripción. El audio va a AssemblyAI y se borra ahí en cuanto se lee.",
+  "setup.b4": "04 · Calificación en vivo, respuesta por respuesta (opcional)",
+  "setup.livehint": "Con un código de acceso, cada respuesta recibe una calificación del 1 al 10 unos segundos después de terminarla, en pantalla, mientras la entrevista sigue. Entonces cada respuesta va a Claude a través de este sitio, y su grabación a AssemblyAI para una mejor transcripción. Nada se guarda. ¿Sin código? Déjalo vacío y nada sale de tu dispositivo.",
+  "live.h": "Calificación en vivo",
+  "live.empty": "Tu primera calificación aparece aquí unos segundos después de terminar una respuesta."
  },
  "rt": {
   "rt.listen": "Escucha",
@@ -139,7 +143,20 @@
   "rt.gr.limit": "Demasiados intentos desde aquí. Espera una hora o copia el prompt de abajo.",
   "rt.gr.unavailable": "La calificación no está disponible en este momento. Copia el prompt de abajo en cualquier modelo de chat.",
   "rt.gr.cut": "La calificación se detuvo antes del final. Intenta de nuevo.",
-  "rt.gr.listen": "Escuchando de nuevo tus respuestas: {k} de {total}…"
+  "rt.gr.listen": "Escuchando de nuevo tus respuestas: {k} de {total}…",
+  "rt.lc.check": "Revisando el código de acceso…",
+  "rt.lc.code": "Ese código de acceso no es correcto. Corrígelo, o bórralo para practicar sin calificación en vivo.",
+  "rt.lc.limit": "Demasiados intentos desde aquí. Borra el código para practicar sin calificación en vivo, o espera una hora.",
+  "rt.lc.unavailable": "La calificación en vivo no está disponible en este momento. Borra el código para practicar sin ella.",
+  "rt.lv.hear": "Escuchando tu respuesta…",
+  "rt.lv.grade": "El partner está calificando…",
+  "rt.lv.none": "No se captaron palabras, no hay nada que calificar.",
+  "rt.lv.fail": "Esta respuesta no se pudo calificar.",
+  "rt.lv.stop": "Se llegó al límite por hora. No hay más calificaciones por ahora.",
+  "rt.lv.avg": "Promedio {avg} / 10",
+  "rt.lv.good": "Funcionó",
+  "rt.lv.fix": "Arregla",
+  "rt.lv.finish": "Terminando las últimas calificaciones…"
  },
  "questions": {
   "g1": "¿Cómo vas a ganar dinero?",
