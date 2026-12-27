@@ -57,13 +57,16 @@ Nada, salvo que pidas la calificación en vivo. Sin cuenta, sin analítica. El
 audio y las transcripciones viven en la pestaña y desaparecen al cerrarla,
 salvo que descargues el JSON.
 
-La calificación en vivo es opcional y pide un código de acceso. Con el código,
-el reporte manda tu frase de la empresa y tus transcripciones a Claude, que
-escribe la opinión del panel en la página, y (si dejas marcada la casilla) tus
-grabaciones a AssemblyAI para transcribirlas mejor, donde se borran en cuanto
-se lee el texto. Las dos cosas pasan por dos funciones pequeñas de este sitio
-(`api/`) que no guardan nada. Sin código, la app te da el prompt para copiar,
-como antes.
+La calificación en vivo es opcional y pide un código de acceso. Si escribes el
+código en la pantalla de preparación, cada respuesta se manda en cuanto la
+terminas: la grabación a AssemblyAI para transcribirla mejor (ahí se borra en
+cuanto se lee el texto), y luego el texto y tu frase de la empresa a Claude,
+que la califica del 1 al 10 en pantalla mientras la entrevista sigue. Al final
+el reporte manda la entrevista completa a Claude, que escribe la opinión del
+panel en la página. Si escribes el código solo en el reporte, nada se manda
+hasta que ahí presiones Calificar. Las dos cosas pasan por dos funciones
+pequeñas de este sitio (`api/`) que no guardan nada. Sin código, la app te da
+el prompt para copiar, como antes.
 
 Para correr tu propia copia con calificación en vivo, pon `ANTHROPIC_API_KEY`,
 `ASSEMBLYAI_API_KEY` y `GRADE_PASSWORD` (el código de acceso) en Vercel.

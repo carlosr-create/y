@@ -880,6 +880,7 @@ async function hearAgain(code, signal, status) {
 let liveStop = null;
 async function checkCode() {
   const typed = $('#live-code').value.trim(), status = $('#live-status'), start = $('#start');
+  if (session.code && !typed) $('#grade-code').value = '';   // code cleared here: the report forgets it too
   session.code = ''; status.textContent = '';
   if (!typed) return true;
   status.textContent = t('rt.lc.check'); start.disabled = true;
@@ -915,7 +916,7 @@ function drawLive() {
   $('#live-list').innerHTML = scored.slice().reverse().map((x) => `<li><span class="n mono">Q${x.n}</span>${liveHtml(x)}</li>`).join('');
   $('#live-avg').textContent = avg;
   const last = done[done.length - 1], chip = $('#live-chip');
-  chip.hidden = !last; chip.textContent = last ? `Q${last.n}: ${last.live.score}/10 · ${avg}` : '';
+  chip.hidden = !last; chip.textContent = last ? `Q${last.n}: ${last.live.score}/10` : '';
   // when the report is already on screen, each answer's own row follows
   scored.forEach((x) => { const cell = $(`[data-live="${session.answers.indexOf(x)}"]`); if (cell) cell.innerHTML = liveHtml(x); });
 }
@@ -924,7 +925,9 @@ function showHeard(x) {
   const i = session.answers.indexOf(x), box = $(`#answers textarea[data-i="${i}"]`);
   if (!box || x.edited) return;
   box.value = x.transcript; $(`[data-meta="${i}"]`).textContent = metaLine(x);
+  heardLate = true;
 }
+let heardLate = false;   // the report's totals and prompt are older than its transcripts
 function scoreLive(x) {
   if (!session.code) return;
   const signal = liveStop.signal, code = session.code;
@@ -951,10 +954,15 @@ function scoreLive(x) {
 async function finishLive() {
   const mine = liveStop, status = $('#grade-status'), btn = $('#grade-run');
   $('#grade-code').value = session.code;
-  status.textContent = t('rt.lv.finish'); btn.disabled = true;
+  status.textContent = t('rt.lv.finish'); btn.disabled = true; heardLate = false;
   await Promise.all(session.answers.map((x) => x.scoring));
   if (mine !== liveStop || mine.signal.aborted || $('#screen-report').hidden) return;
-  renderReport();                              // the transcripts heard after the report opened
+  if (heardLate) {                             // transcripts heard after the report opened
+    const at = document.activeElement, i = at && at.matches('#answers textarea') ? at.dataset.i : null;
+    const caret = i === null ? null : [at.selectionStart, at.selectionEnd];
+    renderReport();
+    if (i !== null) { const box = $(`#answers textarea[data-i="${i}"]`); box.focus(); box.setSelectionRange(...caret); }
+  }
   btn.disabled = false;
   runGrade();
 }

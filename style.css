@@ -303,7 +303,7 @@ progress { width: 100%; accent-color: var(--accent); }
 .live-text p { margin: 0 0 2px; overflow-wrap: anywhere; }
 /* Wide screens: the scores sit beside the question, not under it */
 @media (min-width: 1160px) {
-  #app:has(.with-live:not([hidden])) { max-width: 1112px; }
+  #app:has(.with-live:not([hidden])), body:has(.with-live:not([hidden])) :is(.top, .foot) { max-width: 1112px; }
   .with-live:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 328px; column-gap: 24px; align-items: start; }
   .with-live > * { grid-column: 1; }
   .with-live > .live { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; border-top: 0; padding-top: 0; max-height: calc(100vh - 140px); overflow: auto; }
