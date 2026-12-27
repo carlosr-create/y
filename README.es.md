@@ -6,7 +6,7 @@
 > si un equipo de YC te estuviera entrevistando. El tiempo es aleatorio y te
 > cortan, como en la sala. Todo lo que dices queda escrito en tu dispositivo y
 > se convierte en un prompt compacto que te califica. Gratis, sin cuenta, nada
-> sale de tu navegador.
+> sale de tu navegador salvo que pidas la calificación en vivo.
 
 ### 👉 Pruébalo: **[yc-stt.vercel.app](https://yc-stt.vercel.app)**
 
@@ -53,9 +53,20 @@ IA que responda en él.
 
 ## 🔒 Qué sale de tu dispositivo
 
-Nada. Archivos estáticos, sin servidor, sin cuenta, sin analítica, sin llamadas
-a IA en tiempo de ejecución. El audio y las transcripciones viven en la pestaña
-y desaparecen al cerrarla, salvo que descargues el JSON.
+Nada, salvo que pidas la calificación en vivo. Sin cuenta, sin analítica. El
+audio y las transcripciones viven en la pestaña y desaparecen al cerrarla,
+salvo que descargues el JSON.
+
+La calificación en vivo es opcional y pide un código de acceso. Con el código,
+el reporte manda tu frase de la empresa y tus transcripciones a Claude, que
+escribe la opinión del panel en la página, y (si dejas marcada la casilla) tus
+grabaciones a AssemblyAI para transcribirlas mejor, donde se borran en cuanto
+se lee el texto. Las dos cosas pasan por dos funciones pequeñas de este sitio
+(`api/`) que no guardan nada. Sin código, la app te da el prompt para copiar,
+como antes.
+
+Para correr tu propia copia con calificación en vivo, pon `ANTHROPIC_API_KEY`,
+`ASSEMBLYAI_API_KEY` y `GRADE_PASSWORD` (el código de acceso) en Vercel.
 
 ## Créditos
 

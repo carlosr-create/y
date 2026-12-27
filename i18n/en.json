@@ -5,7 +5,7 @@
   "step.interview": "02 Interview",
   "step.report": "03 Report",
   "setup.h1": "Practice the 10-minute YC interview.",
-  "setup.lead": "Partners ask fast, out loud, and cut you off. So does this.\n      Four voices, a timer, a written record of every answer. Free. Nothing leaves your device.",
+  "setup.lead": "Partners ask fast, out loud, and cut you off. So does this.\n      Four voices, a timer, a written record of every answer. Free. Nothing leaves your device unless you ask for the AI grade.",
   "setup.b1": "01 · Your company one-liner",
   "setup.industry": "Industry",
   "ind.other": "Something else / not sure",
@@ -48,11 +48,11 @@
   "rep.answers": "Your answers",
   "rep.answershint": "Transcripts are editable. Fix anything before you copy the prompt.",
   "rep.now": "What to do now",
-  "tip.1": "<strong>Paste the prompt</strong> into Claude, ChatGPT or any model you trust. Three simulated YC partners, matched to your industry, score every answer and say what they would push on.",
+  "tip.1": "<strong>Get the grade here</strong> with an access code, or <strong>paste the prompt</strong> into Claude, ChatGPT or any model you trust. Three simulated YC partners, matched to your industry, score every answer and say what they would push on.",
   "tip.2": "<strong>Cut every answer in half.</strong> Partners want the number, the name, the date. Not the story.",
   "tip.3": "<strong>Fix the cut-offs first.</strong> An interrupted answer is one that started with context instead of the point.",
   "tip.4": "<strong>Go again.</strong> The cut comes at a different moment every run. If the point is out in the first 8 seconds, it survives the real room.",
-  "foot.1": "Free forever. No AI, no server, no tracking: everything runs in your browser.",
+  "foot.1": "Free forever. No account, no tracking. Everything runs in your browser; only the optional AI grade, with an access code, sends your answers to Claude and AssemblyAI.",
   "foot.2": "Questions from <a href=\"https://yci.vercel.app/\" rel=\"noopener\">yci.vercel.app</a>. Not affiliated with Y Combinator.",
   "foot.3": "<a href=\"https://github.com/carlosr-create/y\" rel=\"noopener\">Source on GitHub</a>",
   "stage.pre": "<span class=\"choice-title\">Not launched yet</span><span class=\"choice-sub\">No metric questions</span>",
@@ -60,7 +60,12 @@
   "mode.interrupt": "<span class=\"choice-title\">Partners interrupt</span><span class=\"choice-sub\">No clock. A partner cuts in when they feel like it, 4 to 45 s, usually early. Deep questions get more.</span>",
   "mode.fixed": "<span class=\"choice-title\">Strict timer</span><span class=\"choice-sub\">Fixed time per answer. Warning at 75%.</span>",
   "ph.summary": "One sentence, the way you would say it to a partner. Example: Same-day payroll for restaurant staff, no bank account needed.",
-  "ph.typed": "Type your answer. Ctrl+Enter (or ⌘+Enter) moves on."
+  "ph.typed": "Type your answer. Ctrl+Enter (or ⌘+Enter) moves on.",
+  "gr.h": "Get graded here",
+  "gr.run": "Grade my interview",
+  "gr.code": "Access code",
+  "gr.hint": "With an access code, the partner panel grades this interview right here. Only then, your one-liner and transcripts go to Claude through this site, and your recordings go to AssemblyAI for a better transcript if the box below is ticked. Nothing is stored. No code? Copy the prompt below into any chat model.",
+  "gr.audio": "Listen to my recordings again first, for a better transcript. The audio goes to AssemblyAI and is deleted there once it is read."
  },
  "rt": {
   "rt.listen": "Listen",
@@ -111,7 +116,17 @@
   "rt.mic.norec": "This browser cannot record audio. Answers will be typed.",
   "rt.mic.nolive": "Live transcription needs Chrome, Edge or Safari. Here, audio is recorded and you can run Whisper afterwards.",
   "rt.live.unsupported": "Live transcript is not supported in this browser. Audio is still recorded; run Whisper in the report.",
-  "rt.noquestions": "Could not load questions.json."
+  "rt.noquestions": "Could not load questions.json.",
+  "rt.gr.need": "Type the access code first.",
+  "rt.gr.empty": "There is nothing to grade yet: no answer has text.",
+  "rt.gr.wait": "The panel is reading your answers…",
+  "rt.gr.writing": "The panel is writing…",
+  "rt.gr.done": "Graded. It stays on this page until you close it. Print or Download JSON keeps a copy.",
+  "rt.gr.code": "That access code is not right.",
+  "rt.gr.limit": "Too many tries from here. Wait an hour, or copy the prompt below.",
+  "rt.gr.unavailable": "The grade is not available right now. Copy the prompt below into any chat model.",
+  "rt.gr.cut": "The grade stopped before the end. Try again.",
+  "rt.gr.listen": "Listening to your answers again: {k} of {total}…"
  },
  "prompt_lang": "English"
 }

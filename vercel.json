@@ -1,4 +1,8 @@
 {
+  "functions": {
+    "api/grade.js": { "maxDuration": 60 },
+    "api/transcribe.js": { "maxDuration": 60 }
+  },
   "headers": [
     {
       "source": "/(.*)",
